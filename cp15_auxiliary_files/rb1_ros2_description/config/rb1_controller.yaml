@@ -8,6 +8,9 @@ controller_manager:
     rb1_base_controller:
       type: diff_drive_controller/DiffDriveController
 
+    elevator_controller:
+      type: forward_command_controller/ForwardCommandController  
+
 rb1_base_controller:
   ros__parameters:
     left_wheel_names: ["robot_left_wheel_joint"]
@@ -49,3 +52,10 @@ rb1_base_controller:
     angular.z.min_acceleration: -1.0
     angular.z.max_jerk: 0.0
     angular.z.min_jerk: 0.0
+
+
+elevator_controller:
+  ros__parameters:
+    joints:
+      - robot_elevator_platform_joint
+    interface_name: position    
