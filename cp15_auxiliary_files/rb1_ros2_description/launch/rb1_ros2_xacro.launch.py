@@ -102,6 +102,13 @@ def generate_launch_description():
                    "--controller-manager", "/controller_manager"],
     )
 
+    elevator_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["elevator_controller",
+                   "--controller-manager", "/controller_manager"],
+    )
+
     return LaunchDescription([
         RegisterEventHandler(
             event_handler=OnProcessExit(
@@ -113,6 +120,12 @@ def generate_launch_description():
             event_handler=OnProcessExit(
                 target_action=joint_state_broadcaster_spawner,
                 on_exit=[rb1_base_controller_spawner],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=rb1_base_controller_spawner,
+                on_exit=[elevator_controller_spawner],
             )
         ),
         gz_sim,
