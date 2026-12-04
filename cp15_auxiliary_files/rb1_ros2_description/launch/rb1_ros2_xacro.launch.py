@@ -18,7 +18,6 @@ def generate_launch_description():
     gz_sim_pkg = get_package_share_directory("ros_gz_sim")
     sensors_pkg = get_package_share_directory("robotnik_sensors")
 
-    # This is to find the models inside the models folder in rb1_ros2_description package
     install_dir = get_package_prefix(description_package_name)
     install_dir_sensors = get_package_prefix('robotnik_sensors')
     gazebo_models_path = os.path.join(description_package_path, 'meshes')
@@ -35,17 +34,15 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='true')
 
-    # Setup to launch the simulator and Gazebo world
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(gz_sim_pkg, 'launch', 'gz_sim.launch.py')),
             launch_arguments={'gz_args': [
-            '-r ',  # <-- start unpaused
+            '-r ',
             PathJoinSubstitution([description_package_path, 'worlds', 'empty.world'])
         ]}.items(),
     )
 
-    # Define the robot model files to be used
     robot_desc_file = "rb1_ros2_base.urdf.xacro"
     robot_desc_path = os.path.join(get_package_share_directory(
         "rb1_ros2_description"), "xacro", robot_desc_file)
@@ -62,7 +59,6 @@ def generate_launch_description():
         output="screen"
     )
 
-    # Spawn the Robot #
     gz_spawn_entity = Node(
         package="ros_gz_sim",
         executable="create",
@@ -78,7 +74,6 @@ def generate_launch_description():
         output="screen",
     )
 
-    # ROS-Gazebo Bridge
     gz_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
@@ -93,7 +88,33 @@ def generate_launch_description():
         output="screen",
     )
 
+    joint_state_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["joint_state_broadcaster",
+                   "--controller-manager", "/controller_manager"],
+    )
+
+    rb1_base_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["rb1_base_controller",
+                   "--controller-manager", "/controller_manager"],
+    )
+
     return LaunchDescription([
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=gz_spawn_entity,
+                on_exit=[joint_state_broadcaster_spawner],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster_spawner,
+                on_exit=[rb1_base_controller_spawner],
+            )
+        ),
         gz_sim,
         rsp_robot,
         gz_spawn_entity,
